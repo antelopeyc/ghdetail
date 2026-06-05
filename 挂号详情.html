@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>挂号详情</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            background: #f5f5f5;
+            font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+            padding: 0;
+            min-height: 100vh;
+        }
+        .page {
+            max-width: 420px;
+            margin: 0 auto;
+            background: #f5f5f5;
+            min-height: 100vh;
+            padding: 0 16px 30px;
+            position: relative;
+        }
+
+        /* ===== 顶部导航 ===== */
+        .nav-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 0 6px;
+            position: relative;
+        }
+        .nav-close {
+            font-size: 22px;
+            color: #222;
+            cursor: pointer;
+            line-height: 1;
+            font-weight: 400;
+            width: 30px;
+        }
+        .nav-title-wrap {
+            text-align: center;
+            flex: 1;
+        }
+        .nav-title {
+            font-size: 17px;
+            font-weight: 600;
+            color: #222;
+        }
+        .nav-url {
+            font-size: 10px;
+            color: #b0b0b0;
+            margin-top: 1px;
+        }
+        .nav-more {
+            font-size: 20px;
+            color: #222;
+            cursor: pointer;
+            line-height: 1;
+            font-weight: 700;
+            width: 30px;
+            text-align: right;
+            letter-spacing: 2px;
+        }
+
+        /* ===== 条码区 ===== */
+        .barcode-wrap {
+            text-align: center;
+            padding: 14px 0 18px;
+        }
+        .barcode-wrap svg {
+            display: block;
+            margin: 0 auto;
+            width: 92%;
+            height: 48px;
+        }
+
+        /* ===== 卡片通用 ===== */
+        .card {
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+            padding: 0;
+            margin-bottom: 12px;
+            overflow: hidden;
+        }
+        .card-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 13px 16px;
+            min-height: 44px;
+        }
+        .card-row:not(:last-child) {
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .card-label {
+            font-size: 14px;
+            color: #9a9a9a;
+            flex-shrink: 0;
+        }
+        .card-value {
+            font-size: 14px;
+            color: #333;
+            text-align: right;
+            max-width: 68%;
+            word-break: break-all;
+        }
+        .card-value.blue {
+            color: #1a7bc4;
+            font-weight: 600;
+        }
+
+        /* ===== 底部按钮 ===== */
+        .bottom-btn-wrap {
+            margin-top: 20px;
+            padding: 0 0 10px;
+        }
+        .cancel-btn {
+            width: 100%;
+            padding: 14px 0;
+            background: #8b6b4d;
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 500;
+            letter-spacing: 2px;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+        .cancel-btn:active {
+            opacity: 0.8;
+        }
+
+        /* ===== Toast ===== */
+        .toast {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.9);
+            background: rgba(0,0,0,0.78);
+            color: #fff;
+            padding: 16px 28px;
+            border-radius: 10px;
+            font-size: 15px;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.25s;
+            z-index: 999;
+            text-align: center;
+            max-width: 80%;
+        }
+        .toast.show {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+        }
+
+        /* ===== Toast 2 - 确认弹窗 ===== */
+        .overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.4);
+            z-index: 998;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+        .overlay.show {
+            display: flex;
+        }
+        .dialog {
+            background: #fff;
+            border-radius: 14px;
+            width: 280px;
+            padding: 24px 20px 16px;
+            text-align: center;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+        }
+        .dialog-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+        }
+        .dialog-desc {
+            font-size: 14px;
+            color: #888;
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+        .dialog-btns {
+            display: flex;
+            gap: 12px;
+        }
+        .dialog-btns button {
+            flex: 1;
+            padding: 10px 0;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            cursor: pointer;
+        }
+        .dialog-btn-cancel {
+            background: #f0f0f0;
+            color: #666;
+        }
+        .dialog-btn-confirm {
+            background: #8b6b4d;
+            color: #fff;
+        }
+    </style>
+</head>
+<body>
+<div class="page">
+
+    <!-- 顶部导航 -->
+    <div class="nav-bar">
+        <div class="nav-close">×</div>
+        <div class="nav-title-wrap">
+            <div class="nav-title">挂号详情</div>
+            <div class="nav-url">wx.wizrole.com</div>
+        </div>
+        <div class="nav-more">⋯</div>
+    </div>
+
+    <!-- 条码 -->
+    <div class="barcode-wrap" id="barcodeSvg"></div>
+
+    <!-- 卡片1：患者信息 -->
+    <div class="card">
+        <div class="card-row">
+            <span class="card-label">患者姓名</span>
+            <span class="card-value">杨晨</span>
+        </div>
+        <div class="card-row">
+            <span class="card-label">年龄</span>
+            <span class="card-value">21岁</span>
+        </div>
+        <div class="card-row">
+            <span class="card-label">就诊状态</span>
+            <span class="card-value blue">未就诊</span>
+        </div>
+        <div class="card-row">
+            <span class="card-label">就诊地点</span>
+            <span class="card-value">门诊二楼皮肤诊区201室</span>
+        </div>
+    </div>
+
+    <!-- 卡片2：医生信息 -->
+    <div class="card">
+        <div class="card-row">
+            <span class="card-label">医生姓名</span>
+            <span class="card-value">冯媛</span>
+        </div>
+        <div class="card-row">
+            <span class="card-label">就诊科室</span>
+            <span class="card-value">皮肤科</span>
+        </div>
+        <div class="card-row">
+            <span class="card-label">医生职称</span>
+            <span class="card-value">主治中医师</span>
+        </div>
+    </div>
+
+    <!-- 卡片3：日期&流水号 -->
+    <div class="card">
+        <div class="card-row">
+            <span class="card-label">就诊日期</span>
+            <span class="card-value">2025-12-19 09:52:00</span>
+        </div>
+        <div class="card-row">
+            <span class="card-label">挂号流水号</span>
+            <span class="card-value">003723827</span>
+        </div>
+    </div>
+
+    <!-- 底部按钮 -->
+    <div class="bottom-btn-wrap">
+        <button class="cancel-btn" onclick="showDialog()">取消预约</button>
+    </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- 确认弹窗 -->
+<div class="overlay" id="overlay">
+    <div class="dialog">
+        <div class="dialog-title">确认取消预约？</div>
+        <div class="dialog-desc" id="dialogDesc">取消后如需就诊请重新挂号</div>
+        <div class="dialog-btns">
+            <button class="dialog-btn-cancel" onclick="hideDialog()">否</button>
+            <button class="dialog-btn-confirm" onclick="confirmCancel()">是</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ===== 生成条码 =====
+    function randomBarcode(length) {
+        let s = '';
+        for (let i = 0; i < length; i++) s += Math.floor(Math.random() * 10);
+        return s;
+    }
+
+    function generateBarcodeSvg(code) {
+        const chars = code.split('');
+        const barWidth = 2.4;
+        const height = 48;
+        let bars = '';
+        let x = 0;
+        // 起始符
+        bars += `<rect x="${x}" y="0" width="2.5" height="${height}" fill="#222"/>`; x += 3;
+        bars += `<rect x="${x}" y="0" width="1.2" height="${height}" fill="#fff"/>`; x += 1.2;
+        // 编码每位数字 - 用不同宽度模拟真实条码
+        for (let i = 0; i < chars.length; i++) {
+            const n = parseInt(chars[i]);
+            const w1 = 1.2 + (n % 4) * 0.6;
+            const w2 = 1.2 + ((n * 3) % 4) * 0.6;
+            bars += `<rect x="${x}" y="0" width="${w1}" height="${height}" fill="#222"/>`;
+            x += w1 + 0.3;
+            bars += `<rect x="${x}" y="0" width="${w2}" height="${height}" fill="#222"/>`;
+            x += w2 + 0.3;
+            bars += `<rect x="${x}" y="0" width="0.8" height="${height}" fill="#fff"/>`;
+            x += 0.8;
+        }
+        // 结束符
+        bars += `<rect x="${x}" y="0" width="2.5" height="${height}" fill="#222"/>`;
+        const totalW = Math.max(x + 2.5, 380);
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${totalW} ${height}" width="100%" height="${height}">${bars}</svg>`;
+    }
+
+    function initBarcode() {
+        const code = randomBarcode(13);
+        document.getElementById('barcodeSvg').innerHTML = generateBarcodeSvg(code);
+    }
+    initBarcode();
+
+    // ===== Toast =====
+    function showToast(msg, duration) {
+        const t = document.getElementById('toast');
+        t.textContent = msg;
+        t.classList.add('show');
+        setTimeout(() => t.classList.remove('show'), duration || 1800);
+    }
+
+    // ===== 弹窗 =====
+    function showDialog() {
+        document.getElementById('overlay').classList.add('show');
+    }
+    function hideDialog() {
+        document.getElementById('overlay').classList.remove('show');
+    }
+    function confirmCancel() {
+        hideDialog();
+        showToast('✅ 已取消预约');
+    }
+</script>
+
+</body>
+</html>
